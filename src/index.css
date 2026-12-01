@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --store-accent: #4338ca;
+  --store-accent-text: #4338ca;
+  --store-accent-hover: #3730a3;
+  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --store-accent-text: #818cf8;
+}
+
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  code,
+  pre {
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    color: #0f172a;
+    background-color: #f8fafc;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .dark body {
+    color: #f1f5f9;
+    background-color: #020617;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}

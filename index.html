@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TechAiMart - Get Easily Product</title>
+    <meta name="description" content="TechAiMart - Get Easily Product. Multi-purpose e-commerce storefront, shared REST API backend, and structured admin panel for web and native Android apps." />
+    <meta property="og:title" content="TechAiMart - Get Easily Product" />
+    <meta property="og:description" content="White-label multi-purpose e-commerce storefront, shared REST API backend, and structured admin panel for web and native Android apps." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        if (
+          (localStorage.getItem('techaimart_theme') ||
+            localStorage.getItem('ecomtech_theme')) === 'dark'
+        ) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-600 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
