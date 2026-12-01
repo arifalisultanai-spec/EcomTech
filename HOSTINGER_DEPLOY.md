@@ -18,8 +18,9 @@ This project runs a single Node.js Express server (`server.ts` / compiled `serve
    - `DB_USER`
    - `DB_PASSWORD`
 3. Click **Enter phpMyAdmin** next to your newly created database.
-4. Select your database on the left sidebar, open the **Import** tab, choose `/schema.sql` from this project, and click **Import** (or **Go**).
-   - This creates all 15 normalized tables (`site_settings`, `page_sections`, `media_library`, `categories`, `products`, `product_images`, `navigation_links`, `users`, `admin_credentials`, `orders`, `order_items`, `product_reviews`, `refund_requests`, `wallet_transactions`, `contact_messages`).
+4. Select your database on the left sidebar, open the **Import** tab:
+   - First, import `/schema.sql` (creates all 16 normalized tables).
+   - Second, import `/seed.sql` (uploads all demo images into `media_library`, all 5 categories, 12 products, hero banners, menus, settings, and sample orders directly into MySQL). Alternatively, you can run `npm run seed` from Node.js.
 
 > Note: When `DB_HOST`, `DB_USER`, and `DB_NAME` are set, the server automatically switches from local JSON fallback mode (`./data/store.json`) to a pooled MySQL connection via `mysql2/promise`.
 
