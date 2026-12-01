@@ -79,7 +79,7 @@ export function createSeedData(): {
     freeShippingThreshold: 6000,
     announcementText:
       'Complimentary express shipping on orders over ₹6,000 · Web storefront & native Android REST API ready',
-    contactEmail: 'arifali@techaimart.com',
+    contactEmail: 'support@techaimart.com',
     contactPhone: '+91-786-1056-786',
     whatsappNumber: '+91-786-1056-786',
     supportAddress: '26 Commerce Way, Colony ward art, India, OR',
@@ -1111,8 +1111,12 @@ export function loadDatabase(): DatabaseState {
       parsed.storeConfig.logoText = 'TechAiMart';
       migratedDefaults = true;
     }
-    if (parsed.storeConfig.contactEmail === 'support@ecomtech.example') {
-      parsed.storeConfig.contactEmail = 'arifali@techaimart.com';
+    if (
+      parsed.storeConfig.contactEmail === 'support@ecomtech.example' ||
+      parsed.storeConfig.contactEmail === 'arifali@techaimart.com' ||
+      parsed.storeConfig.contactEmail === 'arif.ali@techaimart.com'
+    ) {
+      parsed.storeConfig.contactEmail = 'support@techaimart.com';
       migratedDefaults = true;
     }
     if (parsed.storeConfig.contactPhone === '+1 (555) 239-8410') {
@@ -1286,6 +1290,9 @@ export function sanitizeCustomerUser(
       typeof user.walletBalance === 'number'
         ? Number(user.walletBalance.toFixed(2))
         : 0,
+    favoriteIds: Array.isArray(user.favoriteIds)
+      ? user.favoriteIds.filter((id): id is string => typeof id === 'string')
+      : [],
     status: user.status === 'suspended' ? 'suspended' : 'active',
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

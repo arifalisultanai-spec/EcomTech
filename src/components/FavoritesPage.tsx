@@ -7,8 +7,10 @@ import { SafeImage } from './SafeImage';
 
 interface FavoritesPageProps {
   storeConfig: StoreConfig;
+  isLoggedIn: boolean;
   favoriteIds: string[];
   addedFeedbackId: string | null;
+  onRequireLogin: () => void;
   onToggleFavorite: (productId: string) => void;
   onClearFavorites: () => void;
   onAddToCart: (product: Product, quantity?: number) => void;
@@ -19,8 +21,10 @@ interface FavoritesPageProps {
 
 export function FavoritesPage({
   storeConfig,
+  isLoggedIn,
   favoriteIds,
   addedFeedbackId,
+  onRequireLogin,
   onToggleFavorite,
   onClearFavorites,
   onAddToCart,
@@ -29,9 +33,14 @@ export function FavoritesPage({
   onBackHome,
 }: FavoritesPageProps) {
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isLoggedIn);
 
   useEffect(() => {
+    if (!isLoggedIn) {
+      setProducts([]);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
 
@@ -56,7 +65,7 @@ export function FavoritesPage({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isLoggedIn]);
 
   const favoriteSet = new Set(favoriteIds);
   const favoriteProducts = products.filter((p) => favoriteSet.has(p.id));
@@ -97,12 +106,13 @@ export function FavoritesPage({
             Saved products you selected across {storeConfig.storeName}.
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums pt-1">
-            {favoriteProducts.length} saved item
-            {favoriteProducts.length === 1 ? '' : 's'}
+            {isLoggedIn
+              ? `${favoriteProducts.length} saved item${favoriteProducts.length === 1 ? '' : 's'}`
+              : 'Sign in required to save favorite items'}
           </p>
         </div>
 
-        {favoriteProducts.length > 0 && (
+        {isLoggedIn && favoriteProducts.length > 0 && (
           <button
             type="button"
             onClick={onClearFavorites}
@@ -114,7 +124,39 @@ export function FavoritesPage({
       </div>
 
       {/* Favorites Grid */}
-      {loading ? (
+      {!isLoggedIn ? (
+        <div className="py-16 px-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-500 flex items-center justify-center mx-auto">
+            <Heart className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Sign in to save favorite products
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              Create an account or sign in to add products to your personal
+              favorites list across {storeConfig.storeName}.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onRequireLogin}
+              className="h-10 px-5 rounded-lg text-xs font-semibold text-white whitespace-nowrap"
+              style={{ backgroundColor: storeConfig.accentColor }}
+            >
+              Sign In / Create Account
+            </button>
+            <button
+              type="button"
+              onClick={onBrowseAllProducts}
+              className="h-10 px-5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+            >
+              Browse Products
+            </button>
+          </div>
+        </div>
+      ) : loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {Array.from({ length: 4 }).map((_, i) => (
             <div

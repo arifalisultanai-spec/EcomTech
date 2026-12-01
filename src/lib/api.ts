@@ -302,6 +302,35 @@ export const api = {
       body: JSON.stringify(payload),
     }).then((r) => r.data),
 
+  getCustomerFavorites: (token: string) =>
+    requestJson<{ data: string[] }>('/api/auth/favorites', {
+      headers: authHeaders(token),
+    }).then((r) => r.data),
+
+  addCustomerFavorite: (token: string, productId: string) =>
+    requestJson<{ data: string[] }>(
+      `/api/auth/favorites/${encodeURIComponent(productId)}`,
+      {
+        method: 'POST',
+        headers: authHeaders(token),
+      }
+    ).then((r) => r.data),
+
+  removeCustomerFavorite: (token: string, productId: string) =>
+    requestJson<{ data: string[] }>(
+      `/api/auth/favorites/${encodeURIComponent(productId)}`,
+      {
+        method: 'DELETE',
+        headers: authHeaders(token),
+      }
+    ).then((r) => r.data),
+
+  clearCustomerFavorites: (token: string) =>
+    requestJson<{ data: string[] }>('/api/auth/favorites', {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    }).then((r) => r.data),
+
   trackOrder: (orderNumber: string, contact: string) =>
     requestJson<{
       data: {

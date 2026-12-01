@@ -209,6 +209,7 @@ export interface CustomerUser {
   postalCode: string;
   avatarUrl?: string;
   walletBalance: number;
+  favoriteIds?: string[];
   status?: 'active' | 'suspended';
   createdAt: string;
   updatedAt: string;

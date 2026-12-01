@@ -152,21 +152,7 @@ export default function App() {
   });
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw =
-        window.localStorage.getItem('techaimart_favorites') ??
-        window.localStorage.getItem('ecomtech_favorites') ??
-        window.localStorage.getItem('koramarket_favorites');
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      return Array.isArray(parsed)
-        ? parsed.filter((id): id is string => typeof id === 'string')
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [addedFeedbackId, setAddedFeedbackId] = useState<string | null>(null);
   const [customerToken, setCustomerToken] = useState<string | null>(null);
@@ -174,6 +160,10 @@ export default function App() {
   const [orderVersion, setOrderVersion] = useState(0);
   const [pendingCheckoutAfterLogin, setPendingCheckoutAfterLogin] =
     useState(false);
+  const [pendingFavoriteAction, setPendingFavoriteAction] = useState<{
+    productId: string | null;
+    returnPath: string;
+  } | null>(null);
   const [cartInitialStep, setCartInitialStep] = useState<'cart' | 'checkout'>(
     'cart'
   );
@@ -192,18 +182,6 @@ export default function App() {
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(
-        'techaimart_favorites',
-        JSON.stringify(favoriteIds)
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [favoriteIds]);
 
   const loadBootstrap = useCallback(async () => {
     try {
@@ -280,10 +258,16 @@ export default function App() {
   const pushPath = (
     nextPath: string,
     nextRoute: AppRoute,
-    options?: { preserveCheckoutRedirect?: boolean }
+    options?: {
+      preserveCheckoutRedirect?: boolean;
+      preserveFavoriteRedirect?: boolean;
+    }
   ) => {
     if (!options?.preserveCheckoutRedirect) {
       setPendingCheckoutAfterLogin(false);
+    }
+    if (!options?.preserveFavoriteRedirect) {
+      setPendingFavoriteAction(null);
     }
     const currentFull = `${window.location.pathname}${window.location.search}`;
     if (currentFull !== nextPath) {
@@ -368,16 +352,55 @@ export default function App() {
     pushPath('/favorites', { page: 'favorites' });
   };
 
-  const handleToggleFavorite = (productId: string) => {
-    setFavoriteIds((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId]
+  const handleRequireLoginForFavorite = (productId: string | null = null) => {
+    const returnPath =
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : '/';
+    setPendingFavoriteAction({ productId, returnPath });
+    pushPath(
+      '/login',
+      { page: 'login' },
+      { preserveFavoriteRedirect: true }
     );
   };
 
-  const handleClearFavorites = () => {
+  const handleToggleFavorite = async (productId: string) => {
+    if (!currentUser || !customerToken) {
+      handleRequireLoginForFavorite(productId);
+      return;
+    }
+
+    const wasFavorited = favoriteIds.includes(productId);
+    const optimistic = wasFavorited
+      ? favoriteIds.filter((id) => id !== productId)
+      : [...favoriteIds, productId];
+    setFavoriteIds(optimistic);
+
+    try {
+      const updated = wasFavorited
+        ? await api.removeCustomerFavorite(customerToken, productId)
+        : await api.addCustomerFavorite(customerToken, productId);
+      setFavoriteIds(updated);
+      setCurrentUser((prev) => (prev ? { ...prev, favoriteIds: updated } : prev));
+    } catch {
+      setFavoriteIds(favoriteIds);
+    }
+  };
+
+  const handleClearFavorites = async () => {
+    if (!currentUser || !customerToken) {
+      handleRequireLoginForFavorite(null);
+      return;
+    }
+    const previous = favoriteIds;
     setFavoriteIds([]);
+    try {
+      await api.clearCustomerFavorites(customerToken);
+      setCurrentUser((prev) => (prev ? { ...prev, favoriteIds: [] } : prev));
+    } catch {
+      setFavoriteIds(previous);
+    }
   };
 
   const handleNavigateLogin = () => {
@@ -482,23 +505,57 @@ export default function App() {
     pushPath('/login', { page: 'login' }, { preserveCheckoutRedirect: true });
   };
 
-  const handleCustomerAuthenticated = (token: string, user: CustomerUser) => {
+  const handleCustomerAuthenticated = async (
+    token: string,
+    user: CustomerUser
+  ) => {
     setCustomerToken(token);
     setCurrentUser(user);
+    const initialFavorites = Array.isArray(user.favoriteIds)
+      ? user.favoriteIds
+      : [];
+    setFavoriteIds(initialFavorites);
+
     if (pendingCheckoutAfterLogin) {
       setPendingCheckoutAfterLogin(false);
+      setPendingFavoriteAction(null);
       pushPath('/', { page: 'home' });
       setCartInitialStep('checkout');
       setCartOpen(true);
       return;
     }
+
+    if (pendingFavoriteAction) {
+      const { productId, returnPath } = pendingFavoriteAction;
+      setPendingFavoriteAction(null);
+      if (productId) {
+        try {
+          const updated = await api.addCustomerFavorite(token, productId);
+          setFavoriteIds(updated);
+          setCurrentUser((prev) =>
+            prev ? { ...prev, favoriteIds: updated } : prev
+          );
+        } catch {
+          // Keep existing favorites if add fails
+        }
+      }
+      if (typeof window !== 'undefined' && returnPath && returnPath !== '/login') {
+        window.history.pushState({}, '', returnPath);
+        setRoute(parseLocation());
+        window.scrollTo({ top: 0 });
+        return;
+      }
+    }
+
     pushPath('/profile/account', { page: 'profile', section: 'account' });
   };
 
   const handleCustomerLogout = () => {
     setCustomerToken(null);
     setCurrentUser(null);
+    setFavoriteIds([]);
     setPendingCheckoutAfterLogin(false);
+    setPendingFavoriteAction(null);
     setCartInitialStep('cart');
     pushPath('/', { page: 'home' });
   };
@@ -670,8 +727,10 @@ export default function App() {
       ) : route.page === 'favorites' ? (
         <FavoritesPage
           storeConfig={storeConfig}
-          favoriteIds={favoriteIds}
+          isLoggedIn={Boolean(currentUser && customerToken)}
+          favoriteIds={currentUser && customerToken ? favoriteIds : []}
           addedFeedbackId={addedFeedbackId}
+          onRequireLogin={() => handleRequireLoginForFavorite(null)}
           onToggleFavorite={handleToggleFavorite}
           onClearFavorites={handleClearFavorites}
           onAddToCart={handleAddToCart}
@@ -745,6 +804,7 @@ export default function App() {
           <LoginPage
             storeConfig={storeConfig}
             redirectingToCheckout={pendingCheckoutAfterLogin}
+            redirectingToFavorite={Boolean(pendingFavoriteAction)}
             onAuthenticated={handleCustomerAuthenticated}
             onBackHome={handleNavigateHome}
           />
@@ -772,6 +832,7 @@ export default function App() {
           <LoginPage
             storeConfig={storeConfig}
             redirectingToCheckout={pendingCheckoutAfterLogin}
+            redirectingToFavorite={Boolean(pendingFavoriteAction)}
             onAuthenticated={handleCustomerAuthenticated}
             onBackHome={handleNavigateHome}
           />

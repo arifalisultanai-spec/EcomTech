@@ -1013,6 +1013,7 @@ async function startServer(): Promise<void> {
           postalCode: postalCode.slice(0, 20),
           avatarUrl: '',
           walletBalance: 0,
+          favoriteIds: [],
           status: 'active',
           passwordHash: hashPassword(password),
           createdAt: now,
@@ -1378,6 +1379,101 @@ async function startServer(): Promise<void> {
           user: sanitizeCustomerUser(targetUser),
         },
       });
+    })
+  );
+
+  app.get(
+    '/api/auth/favorites',
+    requireCustomer,
+    asyncHandler(async (req: Request, res: Response) => {
+      const userId = getAuthenticatedCustomerId(req);
+      const db = await getAllSiteData();
+      const user = db.users.find((u) => u.id === userId);
+      if (!user) {
+        res.status(404).json({ error: 'Account not found.' });
+        return;
+      }
+      const validProductIds = new Set(db.products.map((p) => p.id));
+      const favoriteIds = (user.favoriteIds || []).filter((id) =>
+        validProductIds.has(id)
+      );
+      res.json({ data: favoriteIds });
+    })
+  );
+
+  app.post(
+    '/api/auth/favorites/:productId',
+    requireCustomer,
+    asyncHandler(async (req: Request, res: Response) => {
+      const userId = getAuthenticatedCustomerId(req);
+      const productId = String(req.params.productId || '').trim();
+      if (!productId) {
+        res.status(400).json({ error: 'Product ID is required.' });
+        return;
+      }
+
+      let nextFavorites: string[] = [];
+      await syncStateToMysqlAfterMutation((db) => {
+        const user = db.users.find((u) => u.id === userId);
+        if (!user) {
+          throw new HttpError(404, 'Account not found.');
+        }
+        const product = db.products.find((p) => p.id === productId);
+        if (!product) {
+          throw new HttpError(404, 'Product not found.');
+        }
+        const current = Array.isArray(user.favoriteIds) ? user.favoriteIds : [];
+        if (!current.includes(product.id)) {
+          user.favoriteIds = [...current, product.id];
+          user.updatedAt = new Date().toISOString();
+        } else {
+          user.favoriteIds = current;
+        }
+        nextFavorites = user.favoriteIds;
+      });
+
+      res.status(200).json({ data: nextFavorites });
+    })
+  );
+
+  app.delete(
+    '/api/auth/favorites/:productId',
+    requireCustomer,
+    asyncHandler(async (req: Request, res: Response) => {
+      const userId = getAuthenticatedCustomerId(req);
+      const productId = String(req.params.productId || '').trim();
+      let nextFavorites: string[] = [];
+
+      await syncStateToMysqlAfterMutation((db) => {
+        const user = db.users.find((u) => u.id === userId);
+        if (!user) {
+          throw new HttpError(404, 'Account not found.');
+        }
+        const current = Array.isArray(user.favoriteIds) ? user.favoriteIds : [];
+        user.favoriteIds = current.filter((id) => id !== productId);
+        user.updatedAt = new Date().toISOString();
+        nextFavorites = user.favoriteIds;
+      });
+
+      res.json({ data: nextFavorites });
+    })
+  );
+
+  app.delete(
+    '/api/auth/favorites',
+    requireCustomer,
+    asyncHandler(async (req: Request, res: Response) => {
+      const userId = getAuthenticatedCustomerId(req);
+      await syncStateToMysqlAfterMutation((db) => {
+        const user = db.users.find((u) => u.id === userId);
+        if (!user) {
+          throw new HttpError(404, 'Account not found.');
+        }
+        user.favoriteIds = [];
+        user.updatedAt = new Date().toISOString();
+      });
+
+      res.json({ data: [] });
     })
   );
 

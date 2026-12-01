@@ -79,7 +79,7 @@ If you are building your Android shopping app from scratch, call the APIs in thi
     "logo_url": "/uploads/logo.png",
     "primary_color": "#4f46e5",
     "secondary_color": "#0f172a",
-    "support_email": "arifali@techaimart.com",
+    "support_email": "support@techaimart.com",
     "support_phone": "+91-786-1056-786",
     "whatsapp_number": "+91-786-1056-786",
     "address": "26 Commerce Way, Colony ward art, India, OR",
@@ -340,6 +340,10 @@ If you are building your Android shopping app from scratch, call the APIs in thi
 | `POST` | `/api/auth/wallet/topup` | Add money to customer wallet | `{ "amount": 500, "method": "UPI" }` (`"UPI"` or `"Card"`) |
 | `GET` | `/api/auth/refunds` | List customer's refund requests | — |
 | `POST` | `/api/auth/refunds` | Request a refund for an order | `{ "orderId": "ord-...", "reason": "Item damaged", "destination": "TechAiMart Wallet" }` |
+| `GET` | `/api/auth/favorites` | Get customer's saved favorite product IDs | — |
+| `POST` | `/api/auth/favorites/{productId}` | Add a product to customer's favorites (login required) | — |
+| `DELETE` | `/api/auth/favorites/{productId}` | Remove a product from customer's favorites | — |
+| `DELETE` | `/api/auth/favorites` | Clear all favorites for the customer | — |
 | `POST` | `/api/products/{idOrSlug}/reviews` | Submit a review (must have purchased item) | `{ "rating": 5, "title": "Great product", "comment": "Works really well and fast delivery." }` |
 
 ---

@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `site_settings` (
   `favicon_url` VARCHAR(512) NOT NULL DEFAULT '',
   `primary_color` VARCHAR(16) NOT NULL DEFAULT '#4338CA',
   `secondary_color` VARCHAR(16) NOT NULL DEFAULT '#0F172A',
-  `support_email` VARCHAR(140) NOT NULL DEFAULT 'arifali@techaimart.com',
+  `support_email` VARCHAR(140) NOT NULL DEFAULT 'support@techaimart.com',
   `support_phone` VARCHAR(40) NOT NULL DEFAULT '+91-786-1056-786',
   `whatsapp_number` VARCHAR(40) NOT NULL DEFAULT '',
   `address` VARCHAR(255) NOT NULL DEFAULT '26 Commerce Way, Colony ward art, India, OR',
@@ -264,6 +264,19 @@ CREATE TABLE IF NOT EXISTS `contact_messages` (
   `message` TEXT NOT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. Logged-In Customer Favorites (Wishlist)
+CREATE TABLE IF NOT EXISTS `user_favorites` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` VARCHAR(64) NOT NULL,
+  `product_id` VARCHAR(64) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_user_favorite` (`user_id`, `product_id`),
+  KEY `idx_user_favorites_user` (`user_id`),
+  CONSTRAINT `fk_user_favorites_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_user_favorites_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

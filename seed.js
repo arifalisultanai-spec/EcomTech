@@ -145,7 +145,7 @@ async function runSeed() {
           '',
           process.env.STORE_ACCENT_COLOR?.trim() || '#4338CA',
           '#0F172A',
-          'arifali@techaimart.com',
+          'support@techaimart.com',
           '+91-786-1056-786',
           '+91-786-1056-786',
           '26 Commerce Way, Colony ward art, India, OR',

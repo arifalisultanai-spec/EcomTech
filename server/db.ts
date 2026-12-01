@@ -29,6 +29,23 @@ import type {
 } from '../src/shared/types.ts';
 
 let mysqlPool: Pool | null = null;
+let userFavoritesTableEnsured = false;
+
+async function ensureUserFavoritesTable(pool: Pool): Promise<void> {
+  if (userFavoritesTableEnsured) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`user_favorites\` (
+      \`id\` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`user_id\` VARCHAR(64) NOT NULL,
+      \`product_id\` VARCHAR(64) NOT NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uniq_user_favorite\` (\`user_id\`, \`product_id\`),
+      KEY \`idx_user_favorites_user\` (\`user_id\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  userFavoritesTableEnsured = true;
+}
 
 export function isMysqlEnabled(): boolean {
   return Boolean(
@@ -171,6 +188,7 @@ export async function getAllSiteData(): Promise<DatabaseState> {
   }
 
   const pool = getPool();
+  await ensureUserFavoritesTable(pool);
   const seeded = createSeedData();
 
   const [settingsRows] = await pool.query<RowDataPacket[]>(
@@ -217,6 +235,9 @@ export async function getAllSiteData(): Promise<DatabaseState> {
   );
   const [adminCredRows] = await pool.query<RowDataPacket[]>(
     'SELECT * FROM admin_credentials ORDER BY id ASC LIMIT 1'
+  );
+  const [favoriteRows] = await pool.query<RowDataPacket[]>(
+    'SELECT user_id, product_id FROM user_favorites ORDER BY id ASC'
   );
 
   const sRow = settingsRows[0];
@@ -359,6 +380,15 @@ export async function getAllSiteData(): Promise<DatabaseState> {
     updatedAt: toIso(r.updated_at),
   }));
 
+  const favoritesByUser = new Map<string, string[]>();
+  for (const row of favoriteRows) {
+    const uid = String(row.user_id);
+    const pid = String(row.product_id);
+    const list = favoritesByUser.get(uid) || [];
+    if (!list.includes(pid)) list.push(pid);
+    favoritesByUser.set(uid, list);
+  }
+
   const users: StoredCustomerUser[] = userRows.map((r) => ({
     id: String(r.id),
     fullName: String(r.full_name),
@@ -369,6 +399,7 @@ export async function getAllSiteData(): Promise<DatabaseState> {
     postalCode: String(r.postal_code || ''),
     avatarUrl: String(r.avatar_url || ''),
     walletBalance: Number(r.wallet_balance) || 0,
+    favoriteIds: favoritesByUser.get(String(r.id)) || [],
     status: r.status === 'suspended' ? 'suspended' : 'active',
     passwordHash: String(r.password_hash),
     createdAt: toIso(r.created_at),
@@ -1372,6 +1403,27 @@ async function persistFullSnapshotToMysql(db: DatabaseState): Promise<void> {
       );
     } else {
       await conn.query("DELETE FROM users WHERE role='customer'");
+    }
+
+    // Sync user_favorites per customer
+    for (const u of db.users) {
+      const favIds = Array.isArray(u.favoriteIds)
+        ? Array.from(new Set(u.favoriteIds.filter((id) => typeof id === 'string' && id.trim())))
+        : [];
+      for (const pid of favIds) {
+        await conn.query(
+          'INSERT IGNORE INTO user_favorites (user_id, product_id) VALUES (?, ?)',
+          [u.id, pid]
+        );
+      }
+      if (favIds.length > 0) {
+        await conn.query(
+          `DELETE FROM user_favorites WHERE user_id = ? AND product_id NOT IN (${favIds.map(() => '?').join(',')})`,
+          [u.id, ...favIds]
+        );
+      } else {
+        await conn.query('DELETE FROM user_favorites WHERE user_id = ?', [u.id]);
+      }
     }
 
     // Orders & Order Items upsert

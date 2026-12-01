@@ -6,6 +6,7 @@ import type { CustomerUser, StoreConfig } from '../shared/types';
 interface LoginPageProps {
   storeConfig: StoreConfig;
   redirectingToCheckout?: boolean;
+  redirectingToFavorite?: boolean;
   onAuthenticated: (token: string, user: CustomerUser) => void;
   onBackHome: () => void;
 }
@@ -13,6 +14,7 @@ interface LoginPageProps {
 export function LoginPage({
   storeConfig,
   redirectingToCheckout = false,
+  redirectingToFavorite = false,
   onAuthenticated,
   onBackHome,
 }: LoginPageProps) {
@@ -113,6 +115,16 @@ export function LoginPage({
                 Delivery & Checkout
               </span>
               . Your cart items are saved.
+            </div>
+          )}
+
+          {!redirectingToCheckout && redirectingToFavorite && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-800 dark:text-rose-200 leading-relaxed">
+              Please sign in or create an account to{' '}
+              <span className="font-semibold">
+                save favorite products
+              </span>{' '}
+              to your wishlist.
             </div>
           )}
 
